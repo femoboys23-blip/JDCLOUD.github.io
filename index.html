@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JD Cloud - Versión Maestra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <div id="vista-auth" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl border border-slate-100 max-w-md w-full">
+            <div class="text-center mb-8">
+                <div class="inline-flex p-3 bg-indigo-50 text-indigo-600 rounded-xl mb-3">
+                    <span class="text-3xl">☁️</span>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">JD CLOUD <span class="text-indigo-600 text-xs font-medium bg-indigo-50 px-2 py-0.5 rounded-full ml-1">Pro</span></h1>
+                <p class="text-slate-500 text-sm mt-1">Tu despacho contable en la nube</p>
+            </div>
+            <div class="space-y-4">
+                <input type="email" id="auth-email" placeholder="Correo Electrónico" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm focus:ring-2 focus:ring-indigo-500">
+                <input type="password" id="auth-password" placeholder="Contraseña" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm focus:ring-2 focus:ring-indigo-500">
+                <div class="grid grid-cols-2 gap-3 mt-2">
+                    <button id="btn-login" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 rounded-xl text-sm transition-all">Iniciar Sesión</button>
+                    <button id="btn-registro" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl text-sm transition-all shadow-lg">Registrarse</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="vista-dashboard" class="hidden flex-1 flex flex-col md:flex-row min-h-screen overflow-hidden">
+        
+        <aside class="w-full md:w-64 bg-slate-900 text-slate-400 p-6 flex flex-col justify-between shadow-xl z-10 flex-shrink-0">
+            <div class="space-y-8">
+                <div class="text-white font-bold text-lg flex items-center gap-2 cursor-pointer hover:text-indigo-400 transition-colors" id="btn-home">
+                    <span class="p-2 bg-indigo-600 rounded-lg text-white text-xs">JD</span> JD CLOUD
+                </div>
+                
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                    <h4 class="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">➕ Nuevo Cliente</h4>
+                    <div class="space-y-2">
+                        <input type="text" id="empresa-rfc" placeholder="RFC" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white uppercase outline-none focus:border-indigo-500">
+                        <input type="text" id="empresa-nombre" placeholder="Razón Social" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white outline-none focus:border-indigo-500">
+                        <select id="empresa-regimen" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white outline-none focus:border-indigo-500">
+                            <option value="601">601 - PM General</option>
+                            <option value="605">605 - Sueldos y Salarios</option>
+                            <option value="612">612 - Personas Físicas Act. Emp.</option>
+                            <option value="626">626 - RESICO</option>
+                        </select>
+                        <button id="btn-guardar-empresa" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-lg text-xs mt-2 transition-all">Guardar en la Nube</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-slate-800 pt-4 mt-6">
+                <p id="user-display-email" class="text-xs text-slate-400 truncate mb-2 font-medium"></p>
+                <button id="btn-logout" class="w-full bg-slate-800 hover:bg-red-900 hover:text-white text-slate-300 py-2 rounded-lg text-xs transition-all">Cerrar Sesión</button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-6 md:p-8 flex flex-col gap-6 w-full h-screen overflow-y-auto">
+            
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row justify-between items-center gap-6">
+                <div class="w-full lg:w-1/2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Empresa en Análisis</label>
+                    <select id="selector-cliente" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-bold focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer transition-all">
+                        <option value="">-- Ver todos mis clientes --</option>
+                    </select>
+                </div>
+                
+                <div class="w-full lg:w-1/2 relative bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-2">⚡ Carga Masiva de Facturas XML</label>
+                    <div class="border-2 border-dashed border-indigo-300 bg-white hover:bg-indigo-100 rounded-lg p-3 text-center cursor-pointer transition-all relative">
+                        <input type="file" id="input-xml" accept=".xml" multiple class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                        <span class="text-sm font-medium text-indigo-700">Click o arrastra múltiples XMLs aquí</span>
+                    </div>
+                    <div id="contenedor-progreso" class="hidden mt-3 space-y-1.5">
+                        <div class="flex justify-between text-[10px] font-semibold text-indigo-800">
+                            <span id="texto-progreso">Procesando facturas...</span>
+                            <span id="porcentaje-progreso">0%</span>
+                        </div>
+                        <div class="w-full bg-indigo-200 rounded-full h-2 overflow-hidden">
+                            <div id="barra-progreso" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="panel-inicio-clientes" class="flex-1 flex flex-col gap-6">
+                <div class="border-b border-slate-200 pb-4">
+                    <h2 class="text-2xl font-bold text-slate-900">Tus Clientes Guardados</h2>
+                    <p class="text-slate-500 text-sm">Selecciona una empresa para analizar su contabilidad.</p>
+                </div>
+                
+                <div id="grid-clientes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <p class="text-slate-400 italic text-sm col-span-full">Cargando datos desde Firebase...</p>
+                </div>
+            </div>
+
+            <div id="panel-financiero" class="hidden flex-col gap-6">
+                
+                <div class="flex justify-between items-end border-b border-slate-200 pb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900" id="titulo-cliente-activo">Nombre Empresa</h2>
+                        <p class="text-slate-500 text-sm font-mono mt-1" id="rfc-cliente-activo">RFC</p>
+                    </div>
+                    <button id="btn-cerrar-cliente" class="text-sm text-slate-500 hover:text-indigo-600 font-medium">← Volver al panel de clientes</button>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                    <div class="p-4 bg-emerald-50 border-b border-emerald-100 flex justify-between items-center">
+                        <h3 class="font-bold text-emerald-800">🟢 Facturas Emitidas (Ingresos)</h3>
+                    </div>
+                    <div class="overflow-x-auto max-h-[400px]">
+                        <table class="w-full text-left border-collapse min-w-[1500px]">
+                            <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                                <tr class="text-[10px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-4 w-48">Fecha / Tipo</th>
+                                    <th class="py-3 px-4">Datos Receptor (Cliente)</th>
+                                    <th class="py-3 px-4">Forma / Método</th>
+                                    <th class="py-3 px-4 text-right bg-slate-100">Subtotal</th>
+                                    <th class="py-3 px-4 text-right">IVA Traslado</th>
+                                    <th class="py-3 px-4 text-right">IEPS Traslado</th>
+                                    <th class="py-3 px-4 text-right text-red-500">Ret IVA</th>
+                                    <th class="py-3 px-4 text-right text-red-500">Ret ISR</th>
+                                    <th class="py-3 px-4 text-right bg-emerald-50 font-bold text-emerald-700">TOTAL</th>
+                                    <th class="py-3 px-4 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-ingresos" class="divide-y divide-slate-100 text-xs text-slate-600"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                    <div class="p-4 bg-amber-50 border-b border-amber-100 flex justify-between items-center">
+                        <h3 class="font-bold text-amber-800">🟠 Facturas Recibidas (Gastos)</h3>
+                    </div>
+                    <div class="overflow-x-auto max-h-[400px]">
+                        <table class="w-full text-left border-collapse min-w-[1500px]">
+                            <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                                <tr class="text-[10px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-4 w-48">Fecha / Tipo</th>
+                                    <th class="py-3 px-4">Datos Emisor (Proveedor)</th>
+                                    <th class="py-3 px-4">Forma / Método</th>
+                                    <th class="py-3 px-4 text-right bg-slate-100">Subtotal</th>
+                                    <th class="py-3 px-4 text-right">IVA Traslado</th>
+                                    <th class="py-3 px-4 text-right">IEPS Traslado</th>
+                                    <th class="py-3 px-4 text-right text-red-500">Ret IVA</th>
+                                    <th class="py-3 px-4 text-right text-red-500">Ret ISR</th>
+                                    <th class="py-3 px-4 text-right bg-amber-50 font-bold text-amber-700">TOTAL</th>
+                                    <th class="py-3 px-4 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-gastos" class="divide-y divide-slate-100 text-xs text-slate-600"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+        // Importamos deleteDoc y doc para poder eliminar
+        import { getFirestore, collection, addDoc, query, where, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA5mplakG7ndm3V-gma-f4NImZm1MrN4Yg",
+            authDomain: "contaduria-f34c3.firebaseapp.com",
+            projectId: "contaduria-f34c3",
+            storageBucket: "contaduria-f34c3.firebasestorage.app",
+            messagingSenderId: "996978512534",
+            appId: "1:996978512534:web:3c7b4f93c58211644568b7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let usuarioActualUid = null;
+        let unsubscribeEmpresas = null;
+        let unsubscribeFacturas = null;
+        let misEmpresasLocales = [];
+        let empresaSeleccionada = null;
+
+        function formatearMoneda(valor) {
+            return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor || 0);
+        }
+
+        // --- SISTEMA DE AUTENTICACIÓN ---
+        document.getElementById('btn-registro').addEventListener('click', async () => {
+            try { await createUserWithEmailAndPassword(auth, document.getElementById('auth-email').value, document.getElementById('auth-password').value); } 
+            catch (e) { alert("Error al registrar: " + e.message); }
+        });
+        document.getElementById('btn-login').addEventListener('click', async () => {
+            try { await signInWithEmailAndPassword(auth, document.getElementById('auth-email').value, document.getElementById('auth-password').value); } 
+            catch (e) { alert("Credenciales incorrectas"); }
+        });
+        document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                usuarioActualUid = user.uid;
+                document.getElementById('user-display-email').innerText = user.email;
+                document.getElementById('vista-auth').classList.add('hidden');
+                document.getElementById('vista-dashboard').classList.remove('hidden');
+                cargarEmpresasDesdeLaNube(user.uid);
+            } else {
+                usuarioActualUid = null;
+                volverAlLobby(); 
+                document.getElementById('vista-auth').classList.remove('hidden');
+                document.getElementById('vista-dashboard').classList.add('hidden');
+                if (unsubscribeEmpresas) unsubscribeEmpresas();
+                if (unsubscribeFacturas) unsubscribeFacturas();
+            }
+        });
+
+        // --- CONTROLADOR DE VISTAS ---
+        function volverAlLobby() {
+            document.getElementById('selector-cliente').value = "";
+            seleccionarCliente("");
+        }
+        document.getElementById('btn-home').addEventListener('click', volverAlLobby);
+        document.getElementById('btn-cerrar-cliente').addEventListener('click', volverAlLobby);
+
+        function seleccionarCliente(empresaId) {
+            empresaSeleccionada = misEmpresasLocales.find(emp => emp.id === empresaId);
+            const panelGrid = document.getElementById('panel-inicio-clientes');
+            const panelFinanciero = document.getElementById('panel-financiero');
+
+            if (empresaId && empresaSeleccionada) {
+                panelGrid.classList.add('hidden');
+                panelFinanciero.classList.remove('hidden');
+                panelFinanciero.classList.add('flex');
+                
+                document.getElementById('titulo-cliente-activo').innerText = empresaSeleccionada.razonSocial;
+                document.getElementById('rfc-cliente-activo').innerText = "RFC: " + empresaSeleccionada.rfc;
+                
+                cargarFacturasDelCliente(empresaId);
+            } else {
+                panelGrid.classList.remove('hidden');
+                panelFinanciero.classList.add('hidden');
+                panelFinanciero.classList.remove('flex');
+                if (unsubscribeFacturas) unsubscribeFacturas();
+            }
+        }
+
+        document.getElementById('selector-cliente').addEventListener('change', (e) => seleccionarCliente(e.target.value));
+
+        // --- GESTIÓN DE CLIENTES ---
+        document.getElementById('btn-guardar-empresa').addEventListener('click', async () => {
+            const rfc = document.getElementById('empresa-rfc').value.toUpperCase();
+            const nombre = document.getElementById('empresa-nombre').value;
+            if (!rfc || !nombre) return alert("Llena RFC y Nombre");
+            try {
+                await addDoc(collection(db, "empresas"), {
+                    rfc, razonSocial: nombre, regimenFiscal: document.getElementById('empresa-regimen').value, creadoPor: usuarioActualUid
+                });
+                document.getElementById('empresa-rfc').value = ""; document.getElementById('empresa-nombre').value = "";
+            } catch (e) { alert(e.message); }
+        });
+
+        function cargarEmpresasDesdeLaNube(uid) {
+            if (unsubscribeEmpresas) unsubscribeEmpresas();
+            const q = query(collection(db, "empresas"), where("creadoPor", "==", uid));
+            
+            unsubscribeEmpresas = onSnapshot(q, (snapshot) => {
+                const selector = document.getElementById('selector-cliente');
+                const grid = document.getElementById('grid-clientes');
+                
+                selector.innerHTML = `<option value="">-- Ver todos mis clientes --</option>`;
+                grid.innerHTML = "";
+                misEmpresasLocales = [];
+
+                if(snapshot.empty) {
+                    grid.innerHTML = `<div class="col-span-full p-8 text-center border-2 border-dashed border-slate-300 rounded-2xl text-slate-500 bg-slate-50">No tienes clientes registrados aún. Usa el formulario negro de la izquierda para agregar tu primera empresa.</div>`;
+                    return;
+                }
+
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    misEmpresasLocales.push({ id: doc.id, ...data });
+                    selector.innerHTML += `<option value="${doc.id}">${data.razonSocial} (${data.rfc})</option>`;
+                    
+                    const tarjeta = document.createElement('div');
+                    tarjeta.className = "bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md hover:border-indigo-300 transition-all flex flex-col justify-between";
+                    tarjeta.innerHTML = `
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">🏢</div>
+                                <span class="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded">Régimen: ${data.regimenFiscal}</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 truncate mt-3" title="${data.razonSocial}">${data.razonSocial}</h3>
+                            <p class="font-mono text-sm text-slate-500 mt-1">${data.rfc}</p>
+                        </div>
+                        <button class="w-full mt-5 bg-slate-900 hover:bg-indigo-600 text-white text-xs font-medium py-2.5 rounded-xl transition-all btn-abrir-cliente" data-id="${doc.id}">
+                            Analizar Facturas →
+                        </button>
+                    `;
+                    grid.appendChild(tarjeta);
+                });
+
+                document.querySelectorAll('.btn-abrir-cliente').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.target.getAttribute('data-id');
+                        document.getElementById('selector-cliente').value = id;
+                        seleccionarCliente(id);
+                    });
+                });
+                
+            }, (error) => {
+                console.error("Bloqueo de Firebase:", error);
+                document.getElementById('selector-cliente').innerHTML = `<option value="">Error de permisos</option>`;
+                document.getElementById('grid-clientes').innerHTML = `<div class="col-span-full p-6 bg-red-50 text-red-700 rounded-xl">⚠️ Conexión Bloqueada por reglas de Firebase.</div>`;
+            });
+        }
+
+        // --- TABLAS DE FACTURAS (CON DETECCIÓN DE TIPO Y ELIMINACIÓN) ---
+        function cargarFacturasDelCliente(empresaId) {
+            if (unsubscribeFacturas) unsubscribeFacturas();
+            const q = query(collection(db, "facturas"), where("empresaId", "==", empresaId));
+            
+            unsubscribeFacturas = onSnapshot(q, (snapshot) => {
+                const tbodyIngresos = document.getElementById('tabla-ingresos');
+                const tbodyGastos = document.getElementById('tabla-gastos');
+                tbodyIngresos.innerHTML = ""; tbodyGastos.innerHTML = "";
+
+                snapshot.forEach((docSnapshot) => {
+                    const data = docSnapshot.data();
+                    const docId = docSnapshot.id;
+                    const nombreContraparte = data.tipo === 'ingreso' ? data.receptorNombre : data.emisorNombre;
+                    
+                    // Configurar Insignia (Badge) del Tipo de Comprobante
+                    const tipoC = (data.tipoComprobante || 'I').toUpperCase();
+                    let badgeTxt = tipoC === 'I' ? 'Ingreso' : tipoC === 'E' ? 'Egreso' : tipoC === 'P' ? 'Pago' : tipoC === 'N' ? 'Nómina' : tipoC === 'T' ? 'Traslado' : tipoC;
+                    let badgeCls = tipoC === 'I' ? 'bg-blue-100 text-blue-700' : tipoC === 'E' ? 'bg-orange-100 text-orange-700' : tipoC === 'P' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-700';
+
+                    // Si es Complemento de Pago, preparar HTML extra
+                    let infoPagoHTML = '';
+                    if (tipoC === 'P' && data.detallesPago) {
+                        infoPagoHTML = `
+                            <div class="mt-2 p-1.5 bg-purple-50 border border-purple-100 rounded text-[10px] text-purple-800 leading-tight">
+                                <b>Datos del Pago:</b><br>
+                                Fecha: ${(data.detallesPago.fechaPago || '').split('T')[0]}<br>
+                                Monto: <b>${formatearMoneda(data.detallesPago.monto)} ${data.detallesPago.monedaP}</b>
+                            </div>
+                        `;
+                    }
+
+                    const filaHtml = `
+                        <tr class="hover:bg-slate-100 transition-colors border-b border-slate-100 group">
+                            <td class="py-3 px-4 align-top">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="font-medium text-slate-800">${(data.fecha || "").split('T')[0]}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${badgeCls}">${badgeTxt}</span>
+                                </div>
+                                <div class="text-[10px] text-slate-400" title="${data.uuid}">UUID: ${(data.uuid || "").substring(0,8)}...</div>
+                                ${infoPagoHTML}
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="font-medium text-slate-900 truncate max-w-[250px]" title="${nombreContraparte}">${nombreContraparte}</div>
+                                <div class="text-[10px] text-slate-500 font-mono">${data.rfcContraparte}</div>
+                            </td>
+                            <td class="py-3 px-4 align-top">
+                                <div class="text-[11px]"><span class="font-bold">Forma:</span> ${data.formaPago}</div>
+                                <div class="text-[11px]"><span class="font-bold">Método:</span> ${data.metodoPago}</div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono bg-slate-50/50 align-top">${formatearMoneda(data.subTotal)}</td>
+                            <td class="py-3 px-4 text-right font-mono text-slate-600 align-top">
+                                <div>${formatearMoneda(data.ivaTrasladado)}</div>
+                                <div class="text-[9px] text-slate-400 font-bold">Tasa: ${data.ivaTasa}</div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono text-slate-600 align-top">
+                                <div>${formatearMoneda(data.iepsTrasladado)}</div>
+                                <div class="text-[9px] text-slate-400 font-bold">Tasa: ${data.iepsTasa}</div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono text-red-500 align-top">
+                                <div>${formatearMoneda(data.retIva)}</div>
+                                <div class="text-[9px] text-red-300 font-bold">Tasa: ${data.retIvaTasa}</div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono text-red-500 align-top">
+                                <div>${formatearMoneda(data.retIsr)}</div>
+                                <div class="text-[9px] text-red-300 font-bold">Tasa: ${data.retIsrTasa}</div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono font-bold ${data.tipo === 'ingreso' ? 'text-emerald-700 bg-emerald-50/30' : 'text-amber-700 bg-amber-50/30'} align-top">
+                                ${formatearMoneda(data.total)}
+                            </td>
+                            <td class="py-3 px-4 text-center align-middle">
+                                <button class="text-slate-300 hover:text-red-500 transition-colors btn-eliminar-factura" data-id="${docId}" title="Eliminar XML">
+                                    <svg class="w-5 h-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+
+                    if (data.tipo === 'ingreso') tbodyIngresos.innerHTML += filaHtml;
+                    else tbodyGastos.innerHTML += filaHtml;
+                });
+
+                if(tbodyIngresos.innerHTML === "") tbodyIngresos.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">Sin facturas emitidas</td></tr>`;
+                if(tbodyGastos.innerHTML === "") tbodyGastos.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">Sin facturas recibidas</td></tr>`;
+
+                // Añadir evento a los botones de eliminar recién creados
+                document.querySelectorAll('.btn-eliminar-factura').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        const idParaBorrar = e.currentTarget.getAttribute('data-id');
+                        if (confirm('¿Estás seguro de que deseas eliminar este comprobante? Esta acción borrará el dato de la nube permanentemente.')) {
+                            try {
+                                await deleteDoc(doc(db, "facturas", idParaBorrar));
+                                // No necesitas recargar la página, onSnapshot lo quitará visualmente al instante
+                            } catch (error) {
+                                alert("Error al eliminar: " + error.message);
+                            }
+                        }
+                    });
+                });
+            });
+        }
+
+        // --- MOTOR MASIVO DE XML (AÑADIDO LECTOR DE TIPO Y COMPLEMENTO DE PAGO) ---
+        document.getElementById('input-xml').addEventListener('change', async function(e) {
+            const files = e.target.files;
+            if (files.length === 0) return;
+
+            if (!empresaSeleccionada) {
+                alert("⚠️ Selecciona un cliente primero haciendo clic en 'Analizar Facturas' o en el menú superior.");
+                this.value = ""; return;
+            }
+
+            const totalArchivos = files.length;
+            const contenedorProgreso = document.getElementById('contenedor-progreso');
+            const barraProgreso = document.getElementById('barra-progreso');
+            const textoProgreso = document.getElementById('texto-progreso');
+            const porcentajeProgreso = document.getElementById('porcentaje-progreso');
+
+            contenedorProgreso.classList.remove('hidden');
+            let procesados = 0;
+            const parser = new DOMParser();
+
+            const leerArchivo = (file) => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (evt) => resolve({ nombre: file.name, contenido: evt.target.result });
+                    reader.readAsText(file);
+                });
+            };
+
+            const tamañoBloque = 100;
+            
+            for (let i = 0; i < totalArchivos; i += tamañoBloque) {
+                const bloqueArchivos = Array.from(files).slice(i, i + tamañoBloque);
+                const contenidos = await Promise.all(bloqueArchivos.map(file => leerArchivo(file)));
+                
+                const promesasGuardado = contenidos.map(async (item) => {
+                    try {
+                        const xmlDoc = parser.parseFromString(item.contenido, "text/xml");
+                        const comprobante = xmlDoc.getElementsByTagName("cfdi:Comprobante")[0];
+                        const emisor = xmlDoc.getElementsByTagName("cfdi:Emisor")[0];
+                        const receptor = xmlDoc.getElementsByTagName("cfdi:Receptor")[0];
+                        const timbre = xmlDoc.getElementsByTagName("tfd:TimbreFiscalDigital")[0];
+                        
+                        if(!comprobante || !emisor || !receptor) return;
+
+                        const total = parseFloat(comprobante.getAttribute("Total") || comprobante.getAttribute("total") || 0);
+                        const subTotal = parseFloat(comprobante.getAttribute("SubTotal") || comprobante.getAttribute("subTotal") || 0);
+                        const metodoPago = comprobante.getAttribute("MetodoPago") || comprobante.getAttribute("metodoPago") || "N/D";
+                        const formaPago = comprobante.getAttribute("FormaPago") || comprobante.getAttribute("formaPago") || "N/D";
+                        const fecha = comprobante.getAttribute("Fecha") || comprobante.getAttribute("fecha");
+                        const uuid = timbre ? timbre.getAttribute("UUID") : null;
+                        
+                        // EXTRAER TIPO DE COMPROBANTE
+                        const tipoComprobante = (comprobante.getAttribute("TipoDeComprobante") || comprobante.getAttribute("tipoDeComprobante") || "I").toUpperCase();
+
+                        const rfcEmisor = (emisor.getAttribute("Rfc") || emisor.getAttribute("rfc")).toUpperCase();
+                        const emisorNombre = emisor.getAttribute("Nombre") || emisor.getAttribute("nombre") || "Sin Nombre";
+                        const rfcReceptor = (receptor.getAttribute("Rfc") || receptor.getAttribute("rfc")).toUpperCase();
+                        const receptorNombre = receptor.getAttribute("Nombre") || receptor.getAttribute("nombre") || "Sin Nombre";
+
+                        if (!uuid) return;
+
+                        // EXTRACCIÓN DE COMPLEMENTO DE PAGO
+                        let detallesPago = null;
+                        if (tipoComprobante === 'P') {
+                            const complemento = xmlDoc.getElementsByTagName("cfdi:Complemento")[0];
+                            if (complemento) {
+                                // Soporte para Pago 2.0 y 1.0
+                                const nodoPago = complemento.getElementsByTagName("pago20:Pago")[0] || complemento.getElementsByTagName("pago10:Pago")[0];
+                                if (nodoPago) {
+                                    detallesPago = {
+                                        fechaPago: nodoPago.getAttribute("FechaPago") || nodoPago.getAttribute("fechaPago") || "",
+                                        formaPagoP: nodoPago.getAttribute("FormaDePagoP") || nodoPago.getAttribute("formaDePagoP") || "",
+                                        monedaP: nodoPago.getAttribute("MonedaP") || nodoPago.getAttribute("monedaP") || "",
+                                        monto: parseFloat(nodoPago.getAttribute("Monto") || nodoPago.getAttribute("monto") || 0)
+                                    };
+                                }
+                            }
+                        }
+
+                        // EXTRACCIÓN DE IMPUESTOS GLOBALES
+                        let ivaTrasladado = 0, iepsTrasladado = 0, retIva = 0, retIsr = 0;
+                        let ivaTasa = "0%", iepsTasa = "0%", retIvaTasa = "0%", retIsrTasa = "0%";
+                        const nodosImpuestos = Array.from(xmlDoc.getElementsByTagName("cfdi:Impuestos")).filter(nodo => nodo.parentNode.nodeName === "cfdi:Comprobante");
+
+                        if (nodosImpuestos.length > 0) {
+                            const impuestosGlobales = nodosImpuestos[0];
+                            const nodosTraslados = impuestosGlobales.getElementsByTagName("cfdi:Traslado");
+                            for(let n=0; n<nodosTraslados.length; n++) {
+                                const impuesto = nodosTraslados[n].getAttribute("Impuesto") || nodosTraslados[n].getAttribute("impuesto");
+                                const importe = parseFloat(nodosTraslados[n].getAttribute("Importe") || nodosTraslados[n].getAttribute("importe") || 0);
+                                const tasaOCuota = nodosTraslados[n].getAttribute("TasaOCuota") || nodosTraslados[n].getAttribute("tasaOCuota");
+                                if(impuesto === "002") { ivaTrasladado += importe; if(tasaOCuota) ivaTasa = (parseFloat(tasaOCuota) * 100).toFixed(0) + "%"; }
+                                if(impuesto === "003") { iepsTrasladado += importe; if(tasaOCuota) iepsTasa = (parseFloat(tasaOCuota) * 100).toFixed(2) + "%"; }
+                            }
+
+                            const nodosRetenciones = impuestosGlobales.getElementsByTagName("cfdi:Retencion");
+                            for(let n=0; n<nodosRetenciones.length; n++) {
+                                const impuesto = nodosRetenciones[n].getAttribute("Impuesto") || nodosRetenciones[n].getAttribute("impuesto");
+                                const importe = parseFloat(nodosRetenciones[n].getAttribute("Importe") || nodosRetenciones[n].getAttribute("importe") || 0);
+                                let porcentajeCalculado = subTotal > 0 ? ((importe / subTotal) * 100).toFixed(2) + "%" : "N/D";
+                                if(impuesto === "001") { retIsr += importe; retIsrTasa = porcentajeCalculado; }
+                                if(impuesto === "002") { retIva += importe; retIvaTasa = porcentajeCalculado; }
+                            }
+                        }
+
+                        // CLASIFICACIÓN DEL CFDI PARA LA EMPRESA ACTIVA
+                        let tipoFactura = '';
+                        let rfcContraparte = '';
+                        if (empresaSeleccionada.rfc === rfcEmisor) {
+                            tipoFactura = 'ingreso';
+                            rfcContraparte = rfcReceptor;
+                        } else if (empresaSeleccionada.rfc === rfcReceptor) {
+                            tipoFactura = 'egreso';
+                            rfcContraparte = rfcEmisor;
+                        } else {
+                            return; 
+                        }
+
+                        // GUARDAR EN FIRESTORE
+                        await addDoc(collection(db, "facturas"), {
+                            empresaId: empresaSeleccionada.id,
+                            creadoPor: usuarioActualUid,
+                            tipo: tipoFactura, rfcContraparte,
+                            emisorNombre, receptorNombre,
+                            uuid, fecha, subTotal,
+                            tipoComprobante, detallesPago, // <- NUEVOS CAMPOS AÑADIDOS
+                            ivaTrasladado, ivaTasa, 
+                            iepsTrasladado, iepsTasa, 
+                            retIva, retIvaTasa, 
+                            retIsr, retIsrTasa,
+                            total, metodoPago, formaPago
+                        });
+
+                    } catch (error) {
+                        console.error("Error procesando:", item.nombre, error);
+                    } finally {
+                        procesados++;
+                        const porcentaje = Math.round((procesados / totalArchivos) * 100);
+                        barraProgreso.style.width = `${porcentaje}%`;
+                        porcentajeProgreso.innerText = `${porcentaje}%`;
+                        textoProgreso.innerText = `Procesando: ${procesados} de ${totalArchivos} facturas`;
+                    }
+                });
+
+                await Promise.all(promesasGuardado);
+            }
+
+            textoProgreso.innerText = `¡Éxito! ${procesados} facturas procesadas correctamente.`;
+            setTimeout(() => {
+                contenedorProgreso.classList.add('hidden');
+                barraProgreso.style.width = `0%`;
+            }, 5000);
+            
+            this.value = ""; 
+        });
+    </script>
+</body>
+</html>
