@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JD Cloud - Versión Maestra</title>
+    <title>JD Cloud - Visor de XML</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -13,7 +13,24 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col relative">
+
+    <div id="modal-xml" class="fixed inset-0 bg-slate-900/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-all">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col overflow-hidden max-h-[90vh]">
+            <div class="p-4 bg-slate-900 flex justify-between items-center text-white border-b border-slate-700">
+                <h3 class="font-bold flex items-center gap-2"><span>📄</span> Visor de Código XML</h3>
+                <div class="flex gap-4">
+                    <button id="btn-copiar-xml" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors">Copiar XML</button>
+                    <button id="btn-cerrar-modal" class="text-slate-400 hover:text-white transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="p-0 flex-1 overflow-auto bg-slate-50">
+                <pre id="contenido-xml" class="p-6 text-[11px] font-mono text-slate-700 whitespace-pre-wrap break-words"></pre>
+            </div>
+        </div>
+    </div>
 
     <div id="vista-auth" class="flex-1 flex items-center justify-center p-4">
         <div class="bg-white p-8 rounded-2xl shadow-xl border border-slate-100 max-w-md w-full">
@@ -98,7 +115,6 @@
                     <h2 class="text-2xl font-bold text-slate-900">Tus Clientes Guardados</h2>
                     <p class="text-slate-500 text-sm">Selecciona una empresa para analizar su contabilidad.</p>
                 </div>
-                
                 <div id="grid-clientes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     <p class="text-slate-400 italic text-sm col-span-full">Cargando datos desde Firebase...</p>
                 </div>
@@ -170,7 +186,6 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
-        // Importamos deleteDoc y doc para poder eliminar
         import { getFirestore, collection, addDoc, query, where, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -191,6 +206,7 @@
         let unsubscribeFacturas = null;
         let misEmpresasLocales = [];
         let empresaSeleccionada = null;
+        let cacheXMLGlobal = {}; // Memoria caché para los XML en bruto
 
         function formatearMoneda(valor) {
             return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor || 0);
@@ -224,7 +240,25 @@
             }
         });
 
-        // --- CONTROLADOR DE VISTAS ---
+        // --- MODAL DE XML ---
+        document.getElementById('btn-cerrar-modal').addEventListener('click', () => {
+            document.getElementById('modal-xml').classList.add('hidden');
+        });
+
+        document.getElementById('btn-copiar-xml').addEventListener('click', () => {
+            const contenido = document.getElementById('contenido-xml').innerText;
+            navigator.clipboard.writeText(contenido).then(() => {
+                const btn = document.getElementById('btn-copiar-xml');
+                btn.innerText = "¡Copiado!";
+                btn.classList.add('bg-emerald-500');
+                setTimeout(() => { 
+                    btn.innerText = "Copiar XML"; 
+                    btn.classList.remove('bg-emerald-500');
+                }, 2000);
+            });
+        });
+
+        // --- NAVEGACIÓN ---
         function volverAlLobby() {
             document.getElementById('selector-cliente').value = "";
             seleccionarCliente("");
@@ -316,15 +350,13 @@
                         seleccionarCliente(id);
                     });
                 });
-                
             }, (error) => {
-                console.error("Bloqueo de Firebase:", error);
                 document.getElementById('selector-cliente').innerHTML = `<option value="">Error de permisos</option>`;
                 document.getElementById('grid-clientes').innerHTML = `<div class="col-span-full p-6 bg-red-50 text-red-700 rounded-xl">⚠️ Conexión Bloqueada por reglas de Firebase.</div>`;
             });
         }
 
-        // --- TABLAS DE FACTURAS (CON DETECCIÓN DE TIPO Y ELIMINACIÓN) ---
+        // --- TABLAS DE FACTURAS ---
         function cargarFacturasDelCliente(empresaId) {
             if (unsubscribeFacturas) unsubscribeFacturas();
             const q = query(collection(db, "facturas"), where("empresaId", "==", empresaId));
@@ -333,18 +365,21 @@
                 const tbodyIngresos = document.getElementById('tabla-ingresos');
                 const tbodyGastos = document.getElementById('tabla-gastos');
                 tbodyIngresos.innerHTML = ""; tbodyGastos.innerHTML = "";
+                
+                cacheXMLGlobal = {}; // Limpiamos el caché cada vez que renderiza
 
                 snapshot.forEach((docSnapshot) => {
                     const data = docSnapshot.data();
                     const docId = docSnapshot.id;
                     const nombreContraparte = data.tipo === 'ingreso' ? data.receptorNombre : data.emisorNombre;
                     
-                    // Configurar Insignia (Badge) del Tipo de Comprobante
+                    // Guardar XML en caché local
+                    cacheXMLGlobal[docId] = data.xmlOriginal || "\n";
+
                     const tipoC = (data.tipoComprobante || 'I').toUpperCase();
                     let badgeTxt = tipoC === 'I' ? 'Ingreso' : tipoC === 'E' ? 'Egreso' : tipoC === 'P' ? 'Pago' : tipoC === 'N' ? 'Nómina' : tipoC === 'T' ? 'Traslado' : tipoC;
                     let badgeCls = tipoC === 'I' ? 'bg-blue-100 text-blue-700' : tipoC === 'E' ? 'bg-orange-100 text-orange-700' : tipoC === 'P' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-700';
 
-                    // Si es Complemento de Pago, preparar HTML extra
                     let infoPagoHTML = '';
                     if (tipoC === 'P' && data.detallesPago) {
                         infoPagoHTML = `
@@ -395,9 +430,14 @@
                                 ${formatearMoneda(data.total)}
                             </td>
                             <td class="py-3 px-4 text-center align-middle">
-                                <button class="text-slate-300 hover:text-red-500 transition-colors btn-eliminar-factura" data-id="${docId}" title="Eliminar XML">
-                                    <svg class="w-5 h-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                </button>
+                                <div class="flex justify-center gap-3">
+                                    <button class="text-indigo-400 hover:text-indigo-600 transition-colors btn-ver-xml" data-id="${docId}" title="Ver XML Original">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                                    </button>
+                                    <button class="text-slate-300 hover:text-red-500 transition-colors btn-eliminar-factura" data-id="${docId}" title="Eliminar XML">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     `;
@@ -409,24 +449,33 @@
                 if(tbodyIngresos.innerHTML === "") tbodyIngresos.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">Sin facturas emitidas</td></tr>`;
                 if(tbodyGastos.innerHTML === "") tbodyGastos.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">Sin facturas recibidas</td></tr>`;
 
-                // Añadir evento a los botones de eliminar recién creados
+                // Asignar eventos de botón Eliminar
                 document.querySelectorAll('.btn-eliminar-factura').forEach(btn => {
                     btn.addEventListener('click', async (e) => {
                         const idParaBorrar = e.currentTarget.getAttribute('data-id');
-                        if (confirm('¿Estás seguro de que deseas eliminar este comprobante? Esta acción borrará el dato de la nube permanentemente.')) {
-                            try {
-                                await deleteDoc(doc(db, "facturas", idParaBorrar));
-                                // No necesitas recargar la página, onSnapshot lo quitará visualmente al instante
-                            } catch (error) {
-                                alert("Error al eliminar: " + error.message);
-                            }
+                        if (confirm('¿Estás seguro de que deseas eliminar este comprobante? Esta acción no se puede deshacer.')) {
+                            try { await deleteDoc(doc(db, "facturas", idParaBorrar)); } 
+                            catch (error) { alert("Error al eliminar: " + error.message); }
                         }
+                    });
+                });
+
+                // Asignar eventos de botón Ver XML
+                document.querySelectorAll('.btn-ver-xml').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.currentTarget.getAttribute('data-id');
+                        const rawXml = cacheXMLGlobal[id];
+                        // Limpiar el XML para que el navegador lo pinte como texto y no como etiquetas HTML
+                        const safeXml = rawXml.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                        
+                        document.getElementById('contenido-xml').innerHTML = safeXml;
+                        document.getElementById('modal-xml').classList.remove('hidden');
                     });
                 });
             });
         }
 
-        // --- MOTOR MASIVO DE XML (AÑADIDO LECTOR DE TIPO Y COMPLEMENTO DE PAGO) ---
+        // --- MOTOR MASIVO DE XML (AÑADIDO GUARDADO DEL STRING ORIGINAL) ---
         document.getElementById('input-xml').addEventListener('change', async function(e) {
             const files = e.target.files;
             if (files.length === 0) return;
@@ -476,8 +525,6 @@
                         const formaPago = comprobante.getAttribute("FormaPago") || comprobante.getAttribute("formaPago") || "N/D";
                         const fecha = comprobante.getAttribute("Fecha") || comprobante.getAttribute("fecha");
                         const uuid = timbre ? timbre.getAttribute("UUID") : null;
-                        
-                        // EXTRAER TIPO DE COMPROBANTE
                         const tipoComprobante = (comprobante.getAttribute("TipoDeComprobante") || comprobante.getAttribute("tipoDeComprobante") || "I").toUpperCase();
 
                         const rfcEmisor = (emisor.getAttribute("Rfc") || emisor.getAttribute("rfc")).toUpperCase();
@@ -487,12 +534,10 @@
 
                         if (!uuid) return;
 
-                        // EXTRACCIÓN DE COMPLEMENTO DE PAGO
                         let detallesPago = null;
                         if (tipoComprobante === 'P') {
                             const complemento = xmlDoc.getElementsByTagName("cfdi:Complemento")[0];
                             if (complemento) {
-                                // Soporte para Pago 2.0 y 1.0
                                 const nodoPago = complemento.getElementsByTagName("pago20:Pago")[0] || complemento.getElementsByTagName("pago10:Pago")[0];
                                 if (nodoPago) {
                                     detallesPago = {
@@ -505,7 +550,6 @@
                             }
                         }
 
-                        // EXTRACCIÓN DE IMPUESTOS GLOBALES
                         let ivaTrasladado = 0, iepsTrasladado = 0, retIva = 0, retIsr = 0;
                         let ivaTasa = "0%", iepsTasa = "0%", retIvaTasa = "0%", retIsrTasa = "0%";
                         const nodosImpuestos = Array.from(xmlDoc.getElementsByTagName("cfdi:Impuestos")).filter(nodo => nodo.parentNode.nodeName === "cfdi:Comprobante");
@@ -531,7 +575,6 @@
                             }
                         }
 
-                        // CLASIFICACIÓN DEL CFDI PARA LA EMPRESA ACTIVA
                         let tipoFactura = '';
                         let rfcContraparte = '';
                         if (empresaSeleccionada.rfc === rfcEmisor) {
@@ -544,19 +587,17 @@
                             return; 
                         }
 
-                        // GUARDAR EN FIRESTORE
                         await addDoc(collection(db, "facturas"), {
                             empresaId: empresaSeleccionada.id,
                             creadoPor: usuarioActualUid,
                             tipo: tipoFactura, rfcContraparte,
                             emisorNombre, receptorNombre,
                             uuid, fecha, subTotal,
-                            tipoComprobante, detallesPago, // <- NUEVOS CAMPOS AÑADIDOS
-                            ivaTrasladado, ivaTasa, 
-                            iepsTrasladado, iepsTasa, 
-                            retIva, retIvaTasa, 
-                            retIsr, retIsrTasa,
-                            total, metodoPago, formaPago
+                            tipoComprobante, detallesPago,
+                            ivaTrasladado, ivaTasa, iepsTrasladado, iepsTasa, 
+                            retIva, retIvaTasa, retIsr, retIsrTasa,
+                            total, metodoPago, formaPago,
+                            xmlOriginal: item.contenido // AQUI SE GUARDA EL CÓDIGO BRUTO DEL XML
                         });
 
                     } catch (error) {
